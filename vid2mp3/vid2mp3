@@ -1,0 +1,56 @@
+#!/bin/bash
+
+DELETE_ORIGINAL=true
+
+# Procesar opciones
+while getopts "D" opt; do
+  case $opt in
+    D) DELETE_ORIGINAL=false ;;
+    \?) exit 1 ;;
+  esac
+done
+
+shift $((OPTIND-1))
+
+if [ -z "$1" ]; then
+    echo "Uso: vid2mp3 [-D] archivo.mp4"
+    exit 1
+fi
+
+input="$1"
+output="${input%.*}.mp3"
+
+if [[ ! -f "$input" ]]; then
+    echo "Error: El archivo '$input' no existe."
+    exit 1
+fi
+
+# 1. Obtener metadatos antes de la conversión
+duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$input")
+# Redondear duración a 2 decimales para limpieza
+duration_clean=$(printf "%.2f" $duration)
+
+echo "---"
+echo "Procesando: $input"
+echo "Duración: ${duration_clean}s"
+echo "Calidad: MP3 VBR (~190 kbps)"
+
+# 2. Ejecución silenciosa de ffmpeg
+ffmpeg -i "$input" -vn -acodec libmp3lame -q:a 2 "$output" -hide_banner -loglevel error
+
+# 3. Lógica de salida y limpieza
+if [[ $? -eq 0 ]]; then
+    echo "Éxito: '$output' creado correctamente."
+    
+    if [ "$DELETE_ORIGINAL" = true ]; then
+        rm "$input"
+        echo "Estado: Archivo original borrado."
+    else
+        echo "Estado: Archivo original conservado (-D activo)."
+    fi
+    echo "---"
+    echo "Thanks!"
+else
+    echo "Error: Falló la conversión."
+    exit 1
+fi

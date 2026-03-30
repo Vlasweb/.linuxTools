@@ -1,0 +1,53 @@
+#!/bin/bash
+
+# Lista para almacenar los archivos que se convirtieron con éxito
+archivos_a_borrar=()
+
+echo "Iniciando conversión masiva de .avf a .jpg..."
+echo "-------------------------------------------"
+
+# 1. Detectar archivos .avf
+for file in *.avf; do
+    target="${file%.avf}.jpg"
+    
+    # -y: Sobrescribe sin preguntar
+    # -frames:v 1 -update 1: Evita el error de secuencia y asegura una sola imagen
+    ffmpeg -i "$file" -frames:v 1 -update 1 "$target" -y -loglevel error
+    
+    # Verificar si la conversión fue exitosa (status 0)
+    if [ $? -eq 0 ]; then
+        archivos_a_borrar+=("$file")
+        echo "✓ Convertido: $target"
+    else
+        echo "✗ Error en: $file (se conservará el original)"
+    fi
+done
+
+echo "-------------------------------------------"
+
+# 2. Borrado final sincronizado
+if [ ${#archivos_a_borrar[@]} -gt 0 ]; then
+    echo "Proceso de imagen terminado. Limpiando archivos originales..."
+    for f_orig in "${archivos_a_borrar[@]}"; do
+        rm "$f_orig"
+    done
+    echo "Done. Se eliminaron ${#archivos_a_borrar[@]} archivos .avf."
+else
+    echo "No se realizaron conversiones. Nada que borrar."
+fi
+
+##!/bin/bash
+## avf2jpg: Conversor de fotogramas de video AVF a JPG
+
+#for f in *.avf; do
+#    # Solo procesa si el archivo existe para evitar errores de globbing
+#    [ -e "$f" ] || continue
+    
+#    echo "Procesando: $f..."
+#    # Extrae el primer frame con calidad alta
+#    ffmpeg -i "$f" -vframes 1 -q:v 2 "${f%.avf}.jpg" -loglevel error
+#done
+
+#echo "Finalizado: Revisa tus nuevos .jpg"
+
+
